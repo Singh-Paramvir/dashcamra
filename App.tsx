@@ -1,118 +1,166 @@
-/**
- * Sample React Native App
- * https://github.com/facebook/react-native
- *
- * @format
- */
-
-import React from 'react';
-import type {PropsWithChildren} from 'react';
+import React, { useEffect } from 'react';
 import {
-  SafeAreaView,
-  ScrollView,
   StatusBar,
-  StyleSheet,
-  Text,
-  useColorScheme,
+  Platform,
+  Alert,
   View,
+  Text,
+  Image,
+  Dimensions,
 } from 'react-native';
 
-import {
-  Colors,
-  DebugInstructions,
-  Header,
-  LearnMoreLinks,
-  ReloadInstructions,
-} from 'react-native/Libraries/NewAppScreen';
+import { request, PERMISSIONS, RESULTS } from 'react-native-permissions';
+import { NavigationContainer } from '@react-navigation/native';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-type SectionProps = PropsWithChildren<{
-  title: string;
-}>;
+import Icon from 'react-native-vector-icons/Feather';
 
-function Section({children, title}: SectionProps): React.JSX.Element {
-  const isDarkMode = useColorScheme() === 'dark';
-  return (
-    <View style={styles.sectionContainer}>
-      <Text
-        style={[
-          styles.sectionTitle,
-          {
-            color: isDarkMode ? Colors.white : Colors.black,
-          },
-        ]}>
-        {title}
-      </Text>
-      <Text
-        style={[
-          styles.sectionDescription,
-          {
-            color: isDarkMode ? Colors.light : Colors.dark,
-          },
-        ]}>
-        {children}
-      </Text>
-    </View>
-  );
-}
+// Screens
+import HomeScreen from './src/screens/HomeScreen';
+import VideosScreen from './src/screens/VideosScreen';
+import ScheduleScreen from './src/screens/ScheduleScreen';
 
-function App(): React.JSX.Element {
-  const isDarkMode = useColorScheme() === 'dark';
+const Tab = createBottomTabNavigator();
 
-  const backgroundStyle = {
-    backgroundColor: isDarkMode ? Colors.darker : Colors.lighter,
+// 🔥 FULL RESPONSIVE SETUP
+const { width, height } = Dimensions.get('window');
+
+const ICON_SIZE = width * 0.065;
+const HEADER_ICON = width * 0.09;
+const FONT_SIZE = width * 0.04;
+const TAB_HEIGHT = height * 0.085;
+
+export default function App() {
+
+  useEffect(() => {
+    askPermissions();
+  }, []);
+
+  const askPermissions = async () => {
+    if (Platform.OS === 'android') {
+      const cameraStatus = await request(PERMISSIONS.ANDROID.CAMERA);
+      const micStatus = await request(PERMISSIONS.ANDROID.RECORD_AUDIO);
+
+      if (cameraStatus !== RESULTS.GRANTED || micStatus !== RESULTS.GRANTED) {
+        Alert.alert(
+          "Permissions Required",
+          "Settings mein jaakar Camera/Mic allow karo."
+        );
+      }
+    }
   };
 
   return (
-    <SafeAreaView style={backgroundStyle}>
-      <StatusBar
-        barStyle={isDarkMode ? 'light-content' : 'dark-content'}
-        backgroundColor={backgroundStyle.backgroundColor}
-      />
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        style={backgroundStyle}>
-        <Header />
-        <View
-          style={{
-            backgroundColor: isDarkMode ? Colors.black : Colors.white,
-          }}>
-          <Section title="Step One">
-            Edit <Text style={styles.highlight}>App.tsx</Text> to change this
-            screen and then come back to see your edits.
-          </Section>
-          <Section title="See Your Changes">
-            <ReloadInstructions />
-          </Section>
-          <Section title="Debug">
-            <DebugInstructions />
-          </Section>
-          <Section title="Learn More">
-            Read the docs to discover what to do next:
-          </Section>
-          <LearnMoreLinks />
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+    <SafeAreaProvider>
+      <StatusBar barStyle="light-content" backgroundColor="#0A0D0C" />
+
+      <NavigationContainer>
+        <Tab.Navigator
+          screenOptions={({ route }) => ({
+
+            headerShown: true,
+
+            // 🔥 HEADER STYLE
+            headerStyle: {
+              backgroundColor: '#0E1312',
+              elevation: 0,
+              shadowOpacity: 0,
+            },
+
+            // 🔥 RESPONSIVE HEADER TITLE
+            headerTitle: () => {
+
+              let title = 'SafeBox Recorder';
+
+              if (route.name === 'My Videos') {
+                title = 'My Videos';
+              } else if (route.name === 'Schedule') {
+                title = 'Schedule Video';
+              }
+
+              return (
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <Image
+                    source={require('./src/assets/icon.png')}
+                    style={{
+                      width: HEADER_ICON,
+                      height: HEADER_ICON,
+                      marginRight: width * 0.025,
+                      borderRadius: 8,
+                    }}
+                  />
+                  <Text
+                    style={{
+                      color: '#cfd8d6',
+                      fontSize: FONT_SIZE,
+                      fontWeight: '600',
+                    }}
+                  >
+                    {title}
+                  </Text>
+                </View>
+              );
+            },
+
+            headerTitleAlign: 'left',
+
+            // 🔥 RESPONSIVE TAB BAR
+            tabBarStyle: {
+              backgroundColor: '#0E1312',
+              borderTopWidth: 0,
+              height: TAB_HEIGHT,
+              paddingBottom: height * 0.01,
+            },
+
+            tabBarLabelStyle: {
+              fontSize: width * 0.028,
+              marginTop: -4,
+            },
+
+            tabBarActiveTintColor: '#1DB954',
+            tabBarInactiveTintColor: '#5c6663',
+          })}
+        >
+
+          {/* RECORD */}
+          <Tab.Screen
+            name="Record"
+            component={HomeScreen}
+            options={{
+              title: 'Dashcam',
+              tabBarIcon: ({ color }) => (
+                <Icon name="circle" color={color} size={ICON_SIZE} />
+              ),
+            }}
+          />
+
+          {/* VIDEOS */}
+          <Tab.Screen
+            name="My Videos"
+            component={VideosScreen}
+            options={{
+              title: 'Gallery',
+              tabBarIcon: ({ color }) => (
+                <Icon name="video" color={color} size={ICON_SIZE} />
+              ),
+            }}
+          />
+
+          {/* SCHEDULE */}
+          <Tab.Screen
+            name="Schedule"
+            component={ScheduleScreen}
+            options={{
+              title: 'Auto-Record',
+              tabBarIcon: ({ color }) => (
+                <Icon name="clock" color={color} size={ICON_SIZE} />
+              ),
+            }}
+          />
+
+        </Tab.Navigator>
+      </NavigationContainer>
+    </SafeAreaProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  sectionContainer: {
-    marginTop: 32,
-    paddingHorizontal: 24,
-  },
-  sectionTitle: {
-    fontSize: 24,
-    fontWeight: '600',
-  },
-  sectionDescription: {
-    marginTop: 8,
-    fontSize: 18,
-    fontWeight: '400',
-  },
-  highlight: {
-    fontWeight: '700',
-  },
-});
-
-export default App;
